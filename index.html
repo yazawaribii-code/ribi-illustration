@@ -3125,7 +3125,7 @@
                 s.shelf.classList.toggle('solo', solo);
                 if (solo) {
                     s.track.scrollLeft = 0;
-                    if (!wasSolo) s.shown = morePageSize();
+                    if (!wasSolo) s.shown = morePageSize(s);
                 } else {
                     s.shown = 0;
                 }
@@ -3135,7 +3135,31 @@
         }
 
         // 「看更多」：一次先顯示幾張（手機 8 張、電腦 12 張），按一下再多顯示一批
-        function morePageSize() { return window.innerWidth <= 868 ? 8 : 12; }
+        //   張數會自動湊成「一排幾張」的倍數，讓「看更多」上面剛好排滿，不會缺角
+        function gridCols(s) {
+            const v = getComputedStyle(s.track).gridTemplateColumns || '';
+            if (!v || v === 'none' || v.includes('repeat')) return 1;
+            return v.trim().split(/\s+/).length;
+        }
+        function morePageSize(s) {
+            const cols = gridCols(s);
+            if (cols === 1) return 5;                        // 手機版人設立繪一排 1 張：一次 5 張
+            const base = window.innerWidth <= 868 ? 8 : 12;
+            return Math.max(2, Math.round(base / cols)) * cols;
+        }
+        // 畫面寬度改變（例如手機轉橫向）時，張數重新湊滿整排
+        let moreResizeTimer = 0;
+        window.addEventListener('resize', () => {
+            clearTimeout(moreResizeTimer);
+            moreResizeTimer = setTimeout(() => {
+                shelves.forEach(s => {
+                    if (!s.shelf.classList.contains('solo') || !s.track.offsetParent) return;
+                    const cols = gridCols(s);
+                    s.shown = Math.max(cols, Math.round(s.shown / cols) * cols);
+                    updateMore(s);
+                });
+            }, 150);
+        });
         function updateMore(s, justAddedFrom) {
             const solo = s.shelf.classList.contains('solo');
             s.list.forEach((it, i) => {
@@ -3153,7 +3177,7 @@
                 btn.innerHTML = '看更多作品 ♡<small>（還有 ' + left + ' 張）</small>';
                 btn.onclick = () => {
                     const from = s.shown;
-                    s.shown += morePageSize();
+                    s.shown += morePageSize(s);
                     updateMore(s, from);
                 };
             }
