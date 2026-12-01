@@ -1181,6 +1181,93 @@
             30% { transform: scale(1.12); color: var(--primary-pink); }
         }
 
+        /* 點分類按鈕：只顯示那一類，作品改成整齊排好的格子（不自動捲動） */
+        .shelf[hidden] { display: none; }
+        .shelf.solo .shelf-arrows { display: none; }
+        .shelf.solo .shelf-track {
+            /* 整齊的格子：整塊置中，但最後一排從左邊開始排，不會孤零零卡在中間 */
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(calc(var(--w) * 0.85), 1fr));
+            column-gap: 1.1rem;
+            overflow: visible;
+            cursor: default;
+            -webkit-mask-image: none;
+            mask-image: none;
+            row-gap: 1.4rem;
+        }
+        .shelf.solo .shelf-track .is-clone { display: none; }
+        .shelf.solo { animation: fadeIn 0.3s ease-out; }
+        /* 先顯示前幾張，其他的按「看更多」才出現 */
+        .shelf.solo .shelf-track .portfolio-item.is-more { display: none; }
+        .shelf-more { display: none; text-align: center; margin-top: 0.4rem; }
+        .shelf.solo .shelf-more.show { display: block; }
+        .shelf-more button {
+            background: #fff;
+            color: var(--primary-pink);
+            border: 2.5px solid var(--primary-pink);
+            border-radius: 50px;
+            padding: 0.65rem 1.8rem;
+            font-weight: bold;
+            font-size: 0.95rem;
+            font-family: inherit;
+            box-shadow: 4px 4px 0 #ffd3e0;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .shelf-more button small { font-weight: normal; opacity: 0.85; margin-left: 0.3rem; }
+        .shelf-more button:hover { background: var(--primary-pink); color: #fff; transform: translateY(-2px); }
+        .shelf-more button:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #ffd3e0; }
+        .portfolio-item.just-shown { animation: fadeIn 0.35s ease-out; }
+
+        /* 每一類圖片的比例（手機版格子用） */
+        .shelf { --ar: 1 / 1; }
+        .shelf[data-cat="chibi"]        { --ar: 6 / 7; }
+        .shelf[data-cat="vtuber"]       { --ar: 16 / 9; }
+        .shelf[data-cat="illustration"] { --ar: 3 / 2; }
+
+        /* 單一分類格子：卡片跟著格子寬度伸縮，圖片維持各類的比例 */
+        .shelf.solo .shelf-track .portfolio-item { width: auto; flex: none; }
+        .shelf.solo .shelf-track .portfolio-img { height: auto; aspect-ratio: var(--ar); }
+        .shelf.solo .shelf-track .video-thumb { height: auto; aspect-ratio: var(--ar); }
+        .shelf.solo .shelf-track .video-thumb .portfolio-img { height: 100%; aspect-ratio: auto; }
+
+        /* 手機版：單一分類時一排 2 張（人設立繪是橫的圖，維持一排 1 張比較看得清楚） */
+        @media (max-width: 868px) {
+            .shelf.solo .shelf-track {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 0.9rem 0.75rem;
+            }
+            .shelf[data-cat="vtuber"].solo .shelf-track { grid-template-columns: 1fr; }
+            .shelf.solo .shelf-track .portfolio-item:hover { transform: none; }
+            .shelf.solo .notice-btn { width: 28px; height: 28px; top: 6px; right: 6px; font-size: 0.85rem; }
+            .shelf-more button { font-size: 0.9rem; padding: 0.6rem 1.5rem; }
+        }
+
+        /* 回到頂端按鈕 */
+        .to-top {
+            position: fixed;
+            right: 18px;
+            bottom: 20px;
+            z-index: 1400;
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            background: var(--primary-pink);
+            color: #fff;
+            font-size: 1.05rem;
+            box-shadow: 3px 3px 0 #ffd3e0;
+            cursor: pointer;
+            opacity: 0;
+            transform: translateY(12px) scale(0.8);
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+        .to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+        .to-top:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #ffd3e0; }
+        body.edit-mode .to-top { bottom: 84px; }   /* 編輯模式時讓位給「編輯作品」按鈕 */
+
         /* --- 作品圖片：還沒載好時顯示粉色閃光佔位格，載好後柔柔淡入 --- */
         .portfolio-img {
             background-color: #ffe3ec;
@@ -1352,6 +1439,9 @@
         .ed-ghost { background: #fff; color: var(--primary-pink); border: 2px solid var(--primary-pink); border-radius: 30px; padding: 0.5rem; font-weight: bold; cursor: pointer; font-family: inherit; }
         .ed-small { width: auto; margin: 0; padding: 0.5rem 1rem; white-space: nowrap; }
         .ed-row { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+        .ed-vid-toggle { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; color: var(--primary-pink); font-weight: bold; cursor: pointer; }
+        .ed-input.ed-vid[hidden] { display: none; }
+        .ed-input.bad { border-color: #ff8080; background: #fff5f5; }
         .ed-tip { font-size: 0.8rem; color: var(--text-muted); margin: 0.4rem 0 0.8rem; line-height: 1.6; }
 
         /* --- 防止左右多出一點點空間（紙膠帶等裝飾超出畫面時，不會出現左右捲動） --- */
@@ -2756,6 +2846,7 @@
         const SHELF_ORDER = ['Profile', 'chibi', 'vtuber', 'illustration', 'stickers'];
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const shelves = [];
+        let currentFilter = 'all';   // 目前選的分類（all = 全部作品）
 
         // 只有「滑到畫面裡」的那一排才會自動捲動，其他排先停著
         //   SHELF_VISIBLE：那一排要露出多少比例才開始動（0.4 = 露出 40%），數字越大要滑越進去才會動
@@ -2848,7 +2939,8 @@
                             '<button class="shelf-btn" data-dir="1" aria-label="往右看"><i class="fa-solid fa-chevron-right"></i></button>' +
                         '</div>' +
                     '</div>' +
-                    '<div class="shelf-track"></div>';
+                    '<div class="shelf-track"></div>' +
+                    '<div class="shelf-more"><button type="button"></button></div>';
                 const track = shelf.querySelector('.shelf-track');
                 list.forEach((it, i) => { it.dataset.idx = i; track.appendChild(it); });
                 wrap.appendChild(shelf);
@@ -2856,7 +2948,7 @@
                 const s = {
                     shelf, track, list,
                     dir: ci % 2 === 0 ? 1 : -1,   // 相鄰兩排往相反方向捲
-                    ready: false, period: 0, pos: 0,
+                    ready: false, period: 0, pos: 0, shown: 0,
                     hover: false, drag: false, holdUntil: 0, suppressClick: false,
                     inView: !shelfObserver   // 舊瀏覽器不支援偵測時，就維持一直捲動
                 };
@@ -2866,6 +2958,7 @@
                 bindShelf(s);
             });
             grid.replaceWith(wrap);
+            applyFilter();   // 作品清單重新載入後，維持原本選的分類
         }
 
         // 第一次看到這一排時：複製一份作品接在後面，做成無限循環
@@ -2919,6 +3012,7 @@
             let startX = 0, startScroll = 0, moved = 0;
             t.addEventListener('pointerdown', e => {
                 if (e.pointerType !== 'mouse' || e.button !== 0) return;
+                if (s.shelf.classList.contains('solo')) return;   // 單一分類格子模式不用拖曳
                 if (e.target.closest('.notice-btn, iframe')) return;
                 s.drag = true; moved = 0;
                 startX = e.clientX; startScroll = t.scrollLeft;
@@ -2976,6 +3070,7 @@
             lastFrame = time;
             shelves.forEach(s => {
                 if (!s.track.offsetParent) return;          // 作品展示頁沒打開時不動
+                if (s.shelf.classList.contains('solo')) return;   // 單一分類格子模式不自動捲動
                 if (!s.ready) { setupShelf(s); if (!s.ready) return; }
                 const paused = reduceMotion || !s.inView || isUserHolding(s) ||
                     lightbox.classList.contains('active') ||
@@ -3009,22 +3104,79 @@
             }, 150);
         });
 
-        // 分類按鈕：跳到那一排
+        // 分類按鈕：
+        //   「全部作品」→ 每一類一排、自動捲動
+        //   其他分類   → 只顯示那一類，其他排藏起來，作品排成整齊的格子
         function filterPortfolio(category) {
+            currentFilter = category;
             document.querySelectorAll('.tab-btn').forEach(tab => {
                 tab.classList.toggle('active', tab.getAttribute('onclick').includes("'" + category + "'"));
             });
-            if (category === 'all') {
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                return;
-            }
-            const shelf = document.getElementById('shelf-' + category);
-            if (!shelf) return;
-            shelf.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            shelf.classList.remove('flash');
-            void shelf.offsetWidth;
-            shelf.classList.add('flash');
+            applyFilter();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+        function applyFilter() {
+            const hasCat = shelves.some(s => s.shelf.dataset.cat === currentFilter);
+            const cat = hasCat ? currentFilter : 'all';
+            shelves.forEach(s => {
+                const solo = cat !== 'all' && s.shelf.dataset.cat === cat;
+                const wasSolo = s.shelf.classList.contains('solo');
+                s.shelf.hidden = cat !== 'all' && !solo;
+                s.shelf.classList.toggle('solo', solo);
+                if (solo) {
+                    s.track.scrollLeft = 0;
+                    if (!wasSolo) s.shown = morePageSize();
+                } else {
+                    s.shown = 0;
+                }
+                updateMore(s);
+                if (wasSolo && !solo) s.ready = false;   // 回到「全部作品」時重新計算自動捲動
+            });
+        }
+
+        // 「看更多」：一次先顯示幾張（手機 8 張、電腦 12 張），按一下再多顯示一批
+        function morePageSize() { return window.innerWidth <= 868 ? 8 : 12; }
+        function updateMore(s, justAddedFrom) {
+            const solo = s.shelf.classList.contains('solo');
+            s.list.forEach((it, i) => {
+                const hide = solo && i >= s.shown;
+                it.classList.toggle('is-more', hide);
+                if (!hide && justAddedFrom != null && i >= justAddedFrom) {
+                    it.classList.remove('just-shown'); void it.offsetWidth; it.classList.add('just-shown');
+                }
+            });
+            const left = solo ? s.list.length - s.shown : 0;
+            const wrap = s.shelf.querySelector('.shelf-more');
+            wrap.classList.toggle('show', left > 0);
+            if (left > 0) {
+                const btn = wrap.querySelector('button');
+                btn.innerHTML = '看更多作品 ♡<small>（還有 ' + left + ' 張）</small>';
+                btn.onclick = () => {
+                    const from = s.shown;
+                    s.shown += morePageSize();
+                    updateMore(s, from);
+                };
+            }
+        }
+
+        // 回到頂端按鈕：往下滑一段距離才出現
+        (function () {
+            const btn = document.createElement('button');
+            btn.className = 'to-top';
+            btn.setAttribute('aria-label', '回到頂端');
+            btn.innerHTML = '<i class="fa-solid fa-arrow-up"></i>';
+            btn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+            document.body.appendChild(btn);
+            let ticking = false;
+            window.addEventListener('scroll', () => {
+                if (ticking) return;
+                ticking = true;
+                requestAnimationFrame(() => {
+                    btn.classList.toggle('show', window.scrollY > 600);
+                    ticking = false;
+                });
+            }, { passive: true });
+        })();
 
         // 4. 燈箱：放大看作品，可以左右切換同一排的作品
         const lightbox = document.getElementById('lightboxOverlay');
@@ -3260,6 +3412,7 @@
 
         // ===== ?edit 上傳模式（網址後面加 ?edit 才會出現） =====
         if (/[?&]edit\b/.test(location.search)) {
+            document.body.classList.add('edit-mode');
             const API = 'https://api.github.com/repos/' + GH.owner + '/' + GH.repo + '/contents/';
             const TOKEN_KEY = 'ribiGhToken';
             let token = '';
@@ -3358,6 +3511,34 @@
                               '-' + String(t.getHours()).padStart(2, '0') + String(t.getMinutes()).padStart(2, '0') + String(t.getSeconds()).padStart(2, '0');
                 return base + '-' + stamp + (i ? '-' + i : '') + '.' + ext;
             }
+            // 影片網址：YouTube → 直接在網站上播放；其他網址（X 推特等）→ 點了另開分頁
+            function parseVideo(url) {
+                url = (url || '').trim();
+                if (!url) return {};
+                const yt = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})/);
+                if (yt) return { youtube: yt[1] };
+                if (/^https?:\/\/[^\s]+\.[^\s]+$/.test(url)) return { link: url };
+                return null;   // 看不懂的網址
+            }
+            function videoText(it) {
+                return it.youtube ? 'https://youtu.be/' + it.youtube : (it.link || '');
+            }
+            // 勾選「這是影片」才出現網址欄；取消勾選就變回一般圖片
+            function bindVideoFields(chk, input, initial, onChange) {
+                input.value = initial;
+                chk.checked = !!initial;
+                const sync = () => {
+                    input.hidden = !chk.checked;
+                    const val = chk.checked ? input.value.trim() : '';
+                    const bad = !!val && !parseVideo(val);
+                    input.classList.toggle('bad', bad);
+                    input.title = bad ? '請貼完整的 https:// 網址' : (val && parseVideo(val).youtube ? 'YouTube：會直接在網站上播放' : val ? '點了會另開分頁播放' : '');
+                    onChange(val);
+                };
+                chk.onchange = () => { sync(); if (chk.checked) input.focus(); };
+                input.oninput = sync;
+                input.hidden = !chk.checked;
+            }
             const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.round(n / 1024) + 'KB';
             const catOptions = sel => SHELF_ORDER.map(c => '<option value="' + c + '"' + (c === sel ? ' selected' : '') + '>' + CAT_NAMES[c] + '</option>').join('');
 
@@ -3381,7 +3562,7 @@
                 '</section>' +
                 '<section class="ed-sec" data-sec="manage">' +
                     '<div class="ed-row"><select id="edFilter">' + catOptions('Profile') + '</select><button class="ed-main ed-small" id="edSave">儲存變更</button></div>' +
-                    '<p class="ed-tip">可以直接改名稱、換到別排、用 ▲▼ 調整順序，最後記得按「儲存變更」。</p>' +
+                    '<p class="ed-tip">可以直接改名稱、換到別排、用 ▲▼ 調整順序；勾「這是影片」貼上網址就會出現播放按鈕（YouTube 會直接在網站上播放，X 推特等其他網址會另開分頁）。最後記得按「儲存變更」。</p>' +
                     '<div id="edList"></div>' +
                 '</section>' +
                 '<section class="ed-sec" data-sec="setting">' +
@@ -3453,14 +3634,17 @@
                             '<select>' + catOptions(p.cat) + '</select>' +
                             '<input class="ed-input" placeholder="作品名稱（例：VTuber-莉比）">' +
                             '<input class="ed-input" placeholder="小字說明（例：精緻插畫）">' +
+                            '<label class="ed-vid-toggle"><input type="checkbox"> ▶ 這是影片（加播放按鈕）</label>' +
+                            '<input class="ed-input ed-vid" placeholder="貼上影片網址（YouTube／X 推特…）">' +
                             '<small>' + p.file.name + '・' + fmtSize(p.file.size) + '</small>' +
                         '</div>' +
                         '<button class="ed-x" aria-label="移除">×</button>';
-                    const [sel, t, d] = row.querySelectorAll('select, input');
+                    const [sel, t, d, vChk, v] = row.querySelectorAll('select, input');
                     t.value = p.title; d.value = p.desc;
                     sel.onchange = () => { p.cat = sel.value; lastCat = sel.value; };
                     t.oninput = () => p.title = t.value;
                     d.oninput = () => p.desc = d.value;
+                    bindVideoFields(vChk, v, p.video || '', val => { p.video = val; });
                     row.querySelector('.ed-x').onclick = () => { URL.revokeObjectURL(p.url); pending.splice(i, 1); renderPending(); };
                     box.appendChild(row);
                 });
@@ -3471,6 +3655,7 @@
             $('#edUpload').onclick = async () => {
                 if (!token) { switchTab('setting'); status('請先設定 GitHub 金鑰', 'warn'); return; }
                 if (pending.some(p => !p.title.trim())) { status('每張圖都要填作品名稱喔', 'warn'); return; }
+                if (pending.some(p => p.video && !parseVideo(p.video))) { status('有影片網址看不懂，請貼完整的 https:// 網址喔', 'warn'); return; }
                 const btn = $('#edUpload');
                 btn.disabled = true;
                 const added = [];
@@ -3489,7 +3674,8 @@
                                 await ghPut(tPath, bytesToBase64(new Uint8Array(await thumb.arrayBuffer())), 'Add files via upload');
                             }
                         } catch (e) { /* 忽略 */ }
-                        added.push({ cat: p.cat, img: path, title: p.title.trim(), desc: p.desc.trim() });
+                        added.push(Object.assign({ cat: p.cat, img: path, title: p.title.trim(), desc: p.desc.trim() },
+                                                 p.video ? parseVideo(p.video) : {}));
                     }
                     status('更新作品清單中…');
                     const front = $('#edFront').checked;
@@ -3521,16 +3707,24 @@
                     row.className = 'ed-card';
                     row.innerHTML =
                         '<img src="" alt="" loading="lazy">' +
-                        '<div class="ed-fields"><input class="ed-input"><input class="ed-input"><select>' + catOptions(it.cat) + '</select></div>' +
+                        '<div class="ed-fields"><input class="ed-input"><input class="ed-input"><select>' + catOptions(it.cat) + '</select>' +
+                            '<label class="ed-vid-toggle"><input type="checkbox"> ▶ 這是影片（加播放按鈕）</label>' +
+                            '<input class="ed-input ed-vid" placeholder="貼上影片網址（YouTube／X 推特…）"></div>' +
                         '<div class="ed-btns"><button title="往前">▲</button><button title="往後">▼</button><button title="刪除" class="del">🗑</button></div>';
                     const rowImg = row.querySelector('img');
                     const rowFull = toImageUrl(it.img);
                     rowImg.onerror = () => { rowImg.onerror = null; rowImg.src = rowFull; };
                     rowImg.src = thumbUrlFor(rowFull);
-                    const [t, d] = row.querySelectorAll('input');
+                    const [t, d, vChk, v] = row.querySelectorAll('input');
                     t.value = it.title || ''; d.value = it.desc || '';
                     t.oninput = () => it.title = t.value;
                     d.oninput = () => it.desc = d.value;
+                    bindVideoFields(vChk, v, videoText(it), val => {
+                        delete it.youtube; delete it.link;
+                        const parsed = val ? parseVideo(val) : {};
+                        if (parsed) Object.assign(it, parsed);
+                        it._badVideo = !!val && !parsed;
+                    });
                     row.querySelector('select').onchange = e => { it.cat = e.target.value; renderManage(); };
                     const [up, down, del] = row.querySelectorAll('.ed-btns button');
                     up.disabled = n === 0;
@@ -3546,9 +3740,10 @@
             }
             $('#edSave').onclick = async () => {
                 if (!token) { switchTab('setting'); status('請先設定 GitHub 金鑰', 'warn'); return; }
+                if (working.some(it => it._badVideo)) { status('有影片網址看不懂，請貼完整的 https:// 網址喔', 'warn'); return; }
                 status('儲存中…');
                 try {
-                    const snapshot = working.map(it => Object.assign({}, it));
+                    const snapshot = working.map(it => { const o = Object.assign({}, it); delete o._badVideo; return o; });
                     await saveList(() => snapshot, 'Update gallery.json');
                     working = currentItems();
                     renderManage();
