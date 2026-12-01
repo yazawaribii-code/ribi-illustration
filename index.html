@@ -507,7 +507,7 @@
             pointer-events: none;
             transition: all 0.2s ease;
         }
-        /* 播放三角形：用 SVG 畫，三角形的重心對準圓心（iPad/iPhone 也不會變成藍色 emoji） */
+        /* 播放三角形：用 SVG 畫，三角形外框置中、只往右偏一點點（看起來最平衡；iPad/iPhone 也不會變成藍色 emoji） */
         .play-icon svg { width: 46%; height: 46%; display: block; fill: currentColor; }
         .video-link:hover .play-icon {
             background-color: var(--primary-pink);
@@ -2482,7 +2482,7 @@
     <a href="https://x.com/i/status/1825106428471988559" target="_blank" rel="noopener" class="video-link">
         <img src="https://raw.githubusercontent.com/yazawaribii-code/RibiPortfolio/main/portfolio/illustration/webp/GxUUrXFakAAvOcy.webp" alt="VTuber-悠妮涅可" class="portfolio-img" loading="lazy" decoding="async">
         <!-- 圖片正中央的播放按鈕圖示 -->
-        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
+        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-1.5 0.15)" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
     </a>
     
     <div class="portfolio-info">
@@ -2501,7 +2501,7 @@
     <a href="https://x.com/i/status/1894684690059239467" target="_blank" rel="noopener" class="video-link">
         <img src="https://raw.githubusercontent.com/yazawaribii-code/RibiPortfolio/main/portfolio/illustration/webp/GxUYLcXaIAAn5YD.webp" alt="VTuber-莉希特" class="portfolio-img" loading="lazy" decoding="async">
         <!-- 圖片正中央的播放按鈕圖示 -->
-        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
+        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-1.5 0.15)" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
     </a>
     
     <div class="portfolio-info">
@@ -2519,7 +2519,7 @@
                 <!-- 點擊縮圖後才載入 YouTube 播放器（不會跳轉分頁，直接在原地播放） -->
                 <div class="video-thumb" data-yt="NwfXpw63aUU" onclick="playYouTube(event, this)">
                     <img src="https://raw.githubusercontent.com/yazawaribii-code/RibiPortfolio/main/portfolio/illustration/webp/Quokka.webp" alt="VTuber-珂卡" class="portfolio-img" loading="lazy" decoding="async">
-                    <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
+                    <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-1.5 0.15)" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
                 </div>
                 <div class="portfolio-info"><h3>VTuber-珂卡</h3><p>精緻插畫(待機動畫)-合作建模：Minotaur</p></div>
             </div>
@@ -2635,7 +2635,7 @@
     <a href="https://x.com/i/status/1791829120290340959" target="_blank" rel="noopener" class="video-link">
         <img src="https://raw.githubusercontent.com/yazawaribii-code/RibiPortfolio/main/portfolio/stickers/Discord%20Reactive.jpg" alt="DC跳跳模板" class="portfolio-img" loading="lazy" decoding="async">
         <!-- 圖片正中央的播放按鈕圖示 -->
-        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
+        <div class="play-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-1.5 0.15)" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg></div>
     </a>
     
     <div class="portfolio-info">
@@ -3353,7 +3353,7 @@
             img.className = 'portfolio-img';
             setImgSources(img, toImageUrl(it.img));
             if (it.pos) img.style.objectPosition = it.pos;
-            const play = () => { const p = document.createElement('div'); p.className = 'play-icon'; p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'; return p; };
+            const play = () => { const p = document.createElement('div'); p.className = 'play-icon'; p.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path transform="translate(-1.5 0.15)" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>'; return p; };
             let media = img;
             if (it.link) {
                 media = document.createElement('a');
