@@ -1,0 +1,43 @@
+# 莉比Ribi 繪圖委託網站 robots.txt
+# 一般搜尋引擎（Google、Bing 等）照常可以收錄網站，大家才搜尋得到。
+# 下面這些是「拿網路內容去訓練 AI」的爬蟲，請它們不要進來。
+# 網站上的插圖都是繪師的心血，謝謝你的尊重。
+
+# OpenAI
+User-agent: GPTBot
+Disallow: /
+
+# Anthropic
+User-agent: ClaudeBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+# Google AI 訓練（不影響 Google 搜尋）
+User-agent: Google-Extended
+Disallow: /
+
+# Apple AI 訓練（不影響 Apple 搜尋）
+User-agent: Applebot-Extended
+Disallow: /
+
+# Meta
+User-agent: meta-externalagent
+Disallow: /
+
+# Common Crawl（很多 AI 的訓練資料來源）
+User-agent: CCBot
+Disallow: /
+
+# ByteDance
+User-agent: Bytespider
+Disallow: /
+
+# Cohere
+User-agent: cohere-ai
+Disallow: /
+
+# 其他所有爬蟲（一般搜尋引擎）照常
+User-agent: *
+Allow: /

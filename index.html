@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>莉比Ribi | 繪圖委託</title>
+    <!-- 請 AI 不要拿這個網站的文字和圖片去訓練（畫面上看不到，不影響排版） -->
+    <meta name="robots" content="noai, noimageai">
     
     <!-- 新增網站本身的 Favicon.png -->
     <link rel="icon" type="image/png" href="Favicon.png">
@@ -1422,6 +1424,9 @@
         .ed-drop small { color: var(--text-muted); }
         .ed-drop.over { background: var(--light-pink); }
         .ed-opts { display: flex; flex-direction: column; gap: 0.3rem; margin: 0.8rem 0; font-size: 0.85rem; color: var(--text-main); }
+        .ed-size { display: flex; align-items: center; gap: 0.5rem; padding-left: 1.3rem; }
+        .ed-size select { flex: 1; width: auto; border: 2px solid var(--light-pink); border-radius: 10px; padding: 0.3rem 0.5rem; font-size: 0.85rem; font-family: inherit; background: #fff; color: var(--text-main); cursor: pointer; }
+        .ed-size select:disabled { opacity: 0.45; cursor: default; }
         .ed-card { display: flex; gap: 0.7rem; align-items: flex-start; background: #fff; border: 2px solid var(--light-pink); border-radius: 16px; padding: 0.6rem; margin-bottom: 0.6rem; position: relative; }
         .ed-card img { width: 74px; height: 74px; object-fit: cover; border-radius: 10px; flex-shrink: 0; background: var(--light-pink); }
         .ed-fields { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
@@ -3496,13 +3501,15 @@
                 }
             }
 
-            // 上傳前自動轉 webp、最長邊縮到 2000px（GIF 動圖保持原樣）
+            // 上傳前自動轉 webp、最長邊縮到選單選的尺寸（只縮小不放大；GIF 動圖保持原樣）
+            const getMaxSize = () => { const el = panel.querySelector('#edSize'); const n = el ? parseInt(el.value, 10) : 2000; return isNaN(n) ? 2000 : n; };
             async function prepareImage(file, compress) {
                 const ext = (file.name.split('.').pop() || 'png').toLowerCase();
                 if (!compress || file.type === 'image/gif') return { blob: file, ext };
                 try {
                     const bmp = await createImageBitmap(file);
-                    const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+                    const maxSide = getMaxSize();
+                    const scale = maxSide > 0 ? Math.min(1, maxSide / Math.max(bmp.width, bmp.height)) : 1;
                     const c = document.createElement('canvas');
                     c.width = Math.round(bmp.width * scale);
                     c.height = Math.round(bmp.height * scale);
@@ -3520,7 +3527,9 @@
                 if (file.type === 'image/gif') return null;
                 try {
                     const bmp = await createImageBitmap(file);
-                    const scale = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
+                    // 縮圖最多 800px；如果上面選了更小的尺寸，縮圖也不會比原圖大
+                    const maxSide = $('#edCompress').checked && getMaxSize() > 0 ? Math.min(800, getMaxSize()) : 800;
+                    const scale = Math.min(1, maxSide / Math.max(bmp.width, bmp.height));
                     const c = document.createElement('canvas');
                     c.width = Math.round(bmp.width * scale);
                     c.height = Math.round(bmp.height * scale);
@@ -3580,7 +3589,16 @@
                 '<section class="ed-sec on" data-sec="add">' +
                     '<label class="ed-drop" id="edDrop"><input type="file" accept="image/*" multiple hidden id="edFile">' +
                     '<i class="fa-solid fa-cloud-arrow-up"></i><b>把圖片拖進來</b><small>或點這裡選擇圖片（可以一次選很多張）</small></label>' +
-                    '<div class="ed-opts"><label><input type="checkbox" id="edCompress" checked> 自動轉 webp、縮到 2000px</label>' +
+                    '<div class="ed-opts"><label><input type="checkbox" id="edCompress" checked> 自動轉 webp、縮小尺寸</label>' +
+                    '<div class="ed-size"><span>📏 最長邊縮到</span><select id="edSize">' +
+                        '<option value="2000">2000px（預設）</option>' +
+                        '<option value="1600">1600px</option>' +
+                        '<option value="1200">1200px</option>' +
+                        '<option value="1000">1000px</option>' +
+                        '<option value="800">800px</option>' +
+                        '<option value="600">600px</option>' +
+                        '<option value="0">不縮小（原尺寸）</option>' +
+                    '</select></div>' +
                     '<label><input type="checkbox" id="edFront" checked> 放在那一排最前面</label></div>' +
                     '<div id="edPending"></div>' +
                     '<button class="ed-main" id="edUpload" disabled>上傳到作品集 ✦</button>' +
@@ -3633,6 +3651,15 @@
                 try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
                 status('已清除這台裝置上的金鑰', 'ok');
             };
+
+            // --- 縮圖尺寸選單：記在這台裝置的瀏覽器裡，下次打開維持上次的選擇 ---
+            const SIZE_KEY = 'ribiImageMaxSize';
+            const sizeSel = $('#edSize');
+            try { const saved = localStorage.getItem(SIZE_KEY); if (saved && sizeSel.querySelector('option[value="' + saved + '"]')) sizeSel.value = saved; } catch (e) {}
+            sizeSel.onchange = () => { try { localStorage.setItem(SIZE_KEY, sizeSel.value); } catch (e) {} };
+            const syncSize = () => { sizeSel.disabled = !$('#edCompress').checked; };
+            $('#edCompress').addEventListener('change', syncSize);
+            syncSize();
 
             // --- 新增作品 ---
             const drop = $('#edDrop');
@@ -3687,7 +3714,8 @@
                 try {
                     for (let i = 0; i < pending.length; i++) {
                         const p = pending[i];
-                        status('處理第 ' + (i + 1) + ' / ' + pending.length + ' 張：' + p.title + '…');
+                        const sizeNote = !$('#edCompress').checked ? '（原檔）' : getMaxSize() ? '（最長邊 ' + getMaxSize() + 'px 以內）' : '（原尺寸）';
+                        status('處理第 ' + (i + 1) + ' / ' + pending.length + ' 張：' + p.title + ' ' + sizeNote + '…');
                         const { blob, ext } = await prepareImage(p.file, $('#edCompress').checked);
                         const path = CAT_FOLDERS[p.cat] + '/' + makeFileName(p.file.name, ext, i);
                         const b64 = bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
