@@ -1834,6 +1834,7 @@
                 height: auto;
                 aspect-ratio: 1 / 1;
                 object-position: center 20%;
+                --guard-pos: center 20%;
                 margin: 0;
                 border: 5px solid #fff;
                 border-radius: 50%;
@@ -2156,6 +2157,7 @@
 
         <!-- 這裡只需要一個父層 grid 就好了 -->
         <div class="portfolio-grid" id="portfolioGrid">
+        <template id="portfolioBackup">
 
             <!-- ✨✨ 作品怎麼新增？ ✨✨
                  推薦：打開 網址/?edit 用上傳面板，拖圖片進去就好（作品會存在 GitHub 的 portfolio/gallery.json）
@@ -2649,6 +2651,7 @@
     </div>
 </div>
 
+        </template>
         </div> <!-- 這裡只關閉一次 grid -->
     </div>
 
@@ -2884,7 +2887,66 @@
             const path = pathFromUrl(fullUrl);
             return IMG_BASE + (THUMB_DIR + path.replace(/\.[^./]+$/, '.webp')).split('/').map(encodeURIComponent).join('/');
         }
+
+        // ===== 🔒 圖片保護（只對訪客；?edit 編輯模式不啟用） =====
+        // 作品圖的 <img> 永遠只放 1px 透明小點，真正的圖用 CSS 背景顯示，
+        // 所以閱讀模式、長按、「另存圖片」都拿不到圖。之後新上傳的作品也會自動套用，不用另外設定。
+        // ⚠️ 只能擋一般的存圖方式；截圖或開發者工具仍然拿得到，重要的圖請加浮水印。
+        const GUARD = !/[?&]edit\b/.test(location.search);
+        const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+        const guarded = [];          // 圖片編號 → { full, thumb, job }，網址只存在程式裡，不寫在網頁上
+        const guardInfo = img => guarded[img.dataset.g];
+        function loadPic(url) {
+            return new Promise((ok, fail) => {
+                const im = new Image();
+                im.decoding = 'async';
+                im.onload = () => {
+                    const pic = { url, im, w: im.naturalWidth, h: im.naturalHeight };   // 留著 im，圖片才不用重複解碼
+                    (im.decode ? im.decode() : Promise.resolve()).then(() => ok(pic), () => ok(pic));
+                };
+                im.onerror = fail;
+                im.src = url;
+            });
+        }
+        // 先載縮圖，沒有縮圖就改載原圖（跟原本的邏輯一樣）
+        function guardLoad(info) {
+            if (!info.job) info.job = loadPic(info.thumb).catch(() => loadPic(info.full)).catch(() => { info.job = null; return null; });
+            return info.job;
+        }
+        function guardShow(img) {
+            const info = guardInfo(img);
+            if (!info || img._shown) return;
+            img._shown = true;
+            guardLoad(info).then(pic => {
+                img.classList.add('is-loaded');
+                if (!pic) { img._shown = false; return; }
+                const st = img.style;
+                st.backgroundImage = 'url(' + JSON.stringify(pic.url) + ')';
+                st.backgroundSize = 'cover';
+                st.backgroundRepeat = 'no-repeat';
+                st.backgroundPosition = getComputedStyle(img).objectPosition;
+            });
+        }
+        // 快滑到的時候才載入（取代原本的 loading="lazy"）
+        const guardObserver = 'IntersectionObserver' in window
+            ? new IntersectionObserver(es => es.forEach(e => {
+                if (!e.isIntersecting) return;
+                guardObserver.unobserve(e.target);
+                guardShow(e.target);
+            }), { rootMargin: '1200px' })
+            : null;
+        function guardWatch(root) {
+            if (!GUARD) return;
+            root.querySelectorAll('img[data-g]').forEach(img => { if (guardObserver) guardObserver.observe(img); else guardShow(img); });
+        }
+
         function setImgSources(img, fullUrl) {
+            if (GUARD) {
+                img.dataset.g = guarded.push({ full: fullUrl, thumb: thumbUrlFor(fullUrl), job: null }) - 1;
+                img.removeAttribute('loading');
+                img.src = BLANK;
+                return;
+            }
             img.loading = 'lazy';
             img.decoding = 'async';
             img.dataset.full = fullUrl;
@@ -2893,7 +2955,7 @@
             img.src = thumbUrlFor(fullUrl);
         }
         function prepImg(img) {
-            if (img.dataset.full) return;
+            if (img.dataset.full || img.dataset.g) return;
             setImgSources(img, img.src);
         }
 
@@ -2964,6 +3026,7 @@
                 bindShelf(s);
             });
             grid.replaceWith(wrap);
+            guardWatch(wrap);
             applyFilter();   // 作品清單重新載入後，維持原本選的分類
         }
 
@@ -2991,6 +3054,7 @@
                 c.classList.add('is-clone');
                 c.setAttribute('aria-hidden', 'true');
                 s.track.appendChild(c);
+                guardWatch(c);
             });
         }
 
@@ -3232,15 +3296,38 @@
             lightbox.classList.add('active');
         }
 
+        // 燈箱的圖也用背景顯示；大小照圖片比例算，跟原本一樣
+        function paintLightbox(pic) {
+            const st = lightboxImg.style, r = pic.w / pic.h;
+            const maxW = window.matchMedia('(max-width: 868px)').matches ? 'calc(92vw - 0.5rem - 10px)' : 'calc(60vw - 10px)';
+            lightboxImg.src = BLANK;
+            st.boxSizing = 'content-box';
+            st.maxWidth = st.maxHeight = 'none';
+            st.width = 'min(' + pic.w + 'px, ' + maxW + ', calc((75vh - 10px) * ' + r.toFixed(5) + '))';
+            st.height = 'auto';
+            st.aspectRatio = pic.w + ' / ' + pic.h;
+            st.background = 'url(' + JSON.stringify(pic.url) + ') center / 100% 100% no-repeat content-box';
+        }
+        function showGuardedLightbox(item, info) {
+            const still = () => lbList[lbIndex] === item;
+            let gotFull = false;
+            lightboxImg.style.background = 'none';
+            guardLoad(info).then(pic => { if (pic && still() && !gotFull) paintLightbox(pic); });   // 先顯示縮圖
+            loadPic(info.full).then(pic => { gotFull = true; if (still()) paintLightbox(pic); }, () => {});   // 原圖載好再換上
+        }
+
         function showLightboxItem(dir) {
             const item = lbList[lbIndex];
             const im = item.querySelector('img');
+            if (GUARD && guardInfo(im)) showGuardedLightbox(item, guardInfo(im));
+            else {
             const full = im.dataset.full || im.src;
             lightboxImg.src = im.currentSrc || im.src;          // 先顯示已經載好的縮圖，不用等
             if (full !== lightboxImg.src) {                       // 高畫質原圖載好後再換上
                 const hi = new Image();
                 hi.onload = () => { if (lbList[lbIndex] === item) lightboxImg.src = full; };
                 hi.src = full;
+            }
             }
             lightboxCaption.innerText = item.querySelector('h3').innerText;
             lbCounter.textContent = (lbIndex + 1) + ' / ' + lbList.length;
@@ -3411,6 +3498,8 @@
                     }
                 }
             } catch (e) { /* 讀不到清單就用頁面上的作品 */ }
+            const backup = document.getElementById('portfolioBackup');
+            if (backup) backup.replaceWith(backup.content);
             buildShelves();
         }
 
@@ -3424,7 +3513,7 @@
             const urls = [];
             shelves.forEach(s => s.list.forEach(el => {
                 const im = el.querySelector('img.portfolio-img');
-                if (im && !im.classList.contains('is-loaded')) urls.push(im.src);
+                if (im && !im.classList.contains('is-loaded')) urls.push(GUARD && guardInfo(im) ? guardInfo(im).thumb : im.src);
             }));
             let i = 0;
             const next = () => {
@@ -3825,6 +3914,32 @@
         noticePopupOverlay.addEventListener('click', () => {
             noticePopupOverlay.classList.remove('active');
         });
+
+        // 5-1. 頭像、LOGO、建模師頭像：載入後把 <img> 換成同尺寸的透明圖，真正的圖改用背景顯示
+        if (GUARD) {
+            const blankOf = (w, h) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"/>');
+            const cover = img => {
+                if (!img.complete || img.naturalWidth < 2 || img.src.startsWith('data:')) return;
+                const cs = getComputedStyle(img), st = img.style, url = img.currentSrc || img.src;
+                const w = img.naturalWidth, h = img.naturalHeight;
+                st.backgroundImage = 'url(' + JSON.stringify(url) + ')';
+                st.backgroundSize = cs.objectFit === 'cover' ? 'cover' : cs.objectFit === 'contain' ? 'contain' : '100% 100%';
+                st.backgroundRepeat = 'no-repeat';
+                st.backgroundPosition = 'var(--guard-pos, ' + cs.objectPosition + ')';
+                st.backgroundOrigin = st.backgroundClip = 'content-box';
+                const pre = new Image();
+                pre.src = url;
+                // 固定尺寸的用小點；LOGO 這種靠圖片本身決定大小的，用同尺寸的透明圖
+                const swap = () => { img.src = img.matches('.logo img') ? blankOf(w, h) : BLANK; };
+                (pre.decode ? pre.decode() : Promise.resolve()).then(() => requestAnimationFrame(swap), swap);
+            };
+            const coverAll = () => document.querySelectorAll('.logo img, .hero-avatar img, .modeler-avatar').forEach(img => {
+                img.loading = 'eager';
+                if (img.complete && img.naturalWidth) cover(img);
+                else img.addEventListener('load', () => cover(img), { once: true });
+            });
+            coverAll();
+        }
 
         // 6. 圖片保護：在圖片上按右鍵、拖曳圖片時不會有反應
         document.addEventListener('contextmenu', (e) => {
