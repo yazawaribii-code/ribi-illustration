@@ -33,6 +33,9 @@
 <meta name="twitter:image" content="https://raw.githubusercontent.com/yazawaribii-code/RibiPortfolio/main/portfolio/Ribi/avatar.png">
     
     <style>
+        /* 加載中只顯示加載畫面，避免背景先露出來 */
+        body.loading { background: #ffeef3; }
+        body.loading::before, body.loading > *:not(#loader) { visibility: hidden; }
         /* 加載畫面字體：源泉圓體 H（GenSenRounded TW Heavy，SIL OFL 1.1 開源授權）
            只裁出加載畫面用到的字（Loading）；之後如果要改加載畫面的文字，新增的字需要重新裁切才會是源泉圓體 */
         @font-face {
