@@ -681,13 +681,11 @@
                 linear-gradient(160deg, #ffeef3 0%, #ffe4ec 55%, #ffdde3 100%);
             background-size: 100% 100%, 36px 36px, 36px 36px, 100% 100%;
             background-position: 0 0, 0 0, 18px 18px, 0 0;
-            transition: opacity 0.8s ease, filter 0.8s ease, transform 0.8s ease;
+            transition: opacity 0.3s ease;
         }
         /* 退場：柔柔地變亮、暈開、淡出 */
         #loader.fade-out {
             opacity: 0;
-            filter: blur(8px) brightness(1.06);
-            transform: scale(1.04);
             pointer-events: none;
         }
         /* 粉色車縫線外框（跟網站卡片同款） */
@@ -915,7 +913,7 @@
         }
 
         /* 加載畫面消失後，網頁內容柔柔地浮上來 */
-        body.reveal .page-content.active { animation: page-pop 0.8s ease-out; }
+        body.reveal .page-content.active { animation: none; }
         @keyframes page-pop {
             from { opacity: 0.4; transform: translateY(10px) scale(0.98); }
             to   { opacity: 1; transform: none; }
@@ -1876,6 +1874,7 @@
             from { opacity: 0; transform: translateY(-10px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        html { overflow-y: scroll; }
     </style>
 </head>
 <body class="loading">
@@ -2660,7 +2659,7 @@
         <h2 class="section-title">委託排單狀況</h2>
         <div class="schedule-box" style="margin-bottom: 0;">
             <h3>2026委託排單狀況</h3>
-            <p>最新進度與滿單狀況，請點擊下方按鈕查看：</p>
+            <p>最新進度與滿單狀況，請點擊下方連結查看：</p>
             <a href="https://ribi-queue.ribii.workers.dev/" class="cta-btn" style="display:inline-block; margin-top:2rem; background-color:#ffb6c8; text-shadow:0 1px 2px rgba(190,70,110,.35);">點此查看排單進度 ➔</a>
         </div>
     </div>
@@ -2740,7 +2739,7 @@
             const ribiImg = document.getElementById('loaderRibiImg');
             const smileImg = new Image();
             smileImg.src = 'loading-strawberry-smile.webp';
-            const MIN_SHOW = 1600;   // 至少顯示 1.6 秒，讓大家看到可愛的莉比
+            const MIN_SHOW = 1000;   // 至少顯示 1 秒，讓大家看到可愛的莉比
             const MAX_WAIT = 6000;   // 網路很慢時，最多等 6 秒就先顯示網頁
             const start = Date.now();
             let done = false;
@@ -2782,14 +2781,14 @@
                         loader.classList.add('fade-out');
                         document.body.classList.remove('loading');
                         document.body.classList.add('reveal');
-                    }, 750);
+                    }, 350);
 
                     setTimeout(() => {
                         const activePage = document.querySelector('.page-content.active');
                         if (activePage) activePage.classList.add('no-anim');
                         loader.remove();
                         document.body.classList.remove('reveal');
-                    }, 750 + 850);
+                    }, 350 + 320);
                 }), wait);
             }
 
